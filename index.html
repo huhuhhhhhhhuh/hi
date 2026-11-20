@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Подсчёт баллов Речного племени</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&family=PT+Mono&family=Cormorant+Garamond:wght@500;600&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Подсчёт баллов Речного племени</h1>
+      </header>
+      <nav class="tabs">
+        <a class="tab" href="#hunt" data-tab="h">Охота</a>
+        <a class="tab" href="#clean" data-tab="c">Чистка</a>
+      </nav>
+      <main class="shell"><div id="root"></div></main>
+      <details class="rules">
+        <summary>Разбалловка</summary>
+        <div id="rulegrid"></div>
+      </details>
+    </div>
+    <script src="js/mafia.js"></script>
+    <script src="js/hohota.js"></script>
+    <script src="js/tournament.js"></script>
+    <script src="js/ozorniki.js"></script>
+    <script src="js/chistka.js"></script>
+    <script src="js/common.js"></script>
+  </body>
+</html>
