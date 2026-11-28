@@ -53,7 +53,9 @@
       p +
       'Er" hidden></div>' +
       '<div class="tw"><table><thead><tr><th>ID</th><th>Дата</th><th>Тип деятельности</th><th class="p">Баллы</th>' +
-      (p === "g" || p === "o" ? "<th>Следил</th><th>Минут</th>" : "") +
+      (p === "g" || p === "o"
+        ? "<th>Следил</th><th>Игр</th><th>Минут</th>"
+        : "") +
       '<th>Примечание</th></tr></thead><tbody id="' +
       p +
       'Body"></tbody></table></div>' +
@@ -284,6 +286,7 @@
       tr.appendChild(cell("td", "p", String(f(r.points))));
       if (p === "g" || p === "o") {
         tr.appendChild(cell("td", "m", r.watch || ""));
+        tr.appendChild(cell("td", "m", r.count ? String(r.count) : ""));
         tr.appendChild(cell("td", "m", r.mins || ""));
       }
       tr.appendChild(cell("td", "n", r.note));
@@ -407,6 +410,7 @@
                 r.type,
                 l.f(r.points),
                 r.watch || "",
+                r.count || "",
                 r.mins || "",
                 r.note,
               ]
@@ -499,7 +503,12 @@
   }
   last.t = { rows: [] };
   function renderT() {
-    var res = tourCompute($("tIn").value, 2.5),
+    var orgs = ($("tOrgs").value.match(/\d{5,8}/g) || [])
+        .map(function (id) {
+          return "Организатор " + id;
+        })
+        .join("\n"),
+      res = tourCompute($("tIn").value + "\n" + orgs, 2.5),
       dd = isoRu($("tDate").value),
       out = tourOutput(
         res.rows,
@@ -548,10 +557,39 @@
   }
   var sT = debounce(renderT);
   $("tIn").addEventListener("input", sT);
+  var dBox = $("tDate");
+  while (dBox.parentNode && !/дата турнира/i.test(dBox.textContent))
+    dBox = dBox.parentNode;
+  var oBox = dBox.cloneNode(true);
+  oBox.querySelectorAll("[id]").forEach(function (el) {
+    el.removeAttribute("id");
+  });
+  var oInp = oBox.querySelector("input");
+  oInp.id = "tOrgs";
+  oInp.type = "text";
+  oInp.value = "";
+  oInp.spellcheck = false;
+  ["placeholder", "min", "max", "step"].forEach(function (a) {
+    oInp.removeAttribute(a);
+  });
+  oBox.querySelectorAll("*").forEach(function (el) {
+    if (!el.children.length && /дата турнира/i.test(el.textContent)) {
+      el.textContent = "Организатор";
+      if (el.hasAttribute("for")) el.setAttribute("for", "tOrgs");
+    }
+  });
+  dBox.parentNode.insertBefore(oBox, dBox.nextSibling);
+  $("tOrgs").value = lsGet("reka-in-tour-orgs") || "";
+  $("tOrgs").addEventListener("input", function () {
+    lsSet("reka-in-tour-orgs", this.value);
+    renderT();
+  });
   $("tDate").value = nowValue().slice(0, 10);
   $("tDate").addEventListener("input", renderT);
   $("tClear").addEventListener("click", function () {
     $("tIn").value = "";
+    $("tOrgs").value = "";
+    lsSet("reka-in-tour-orgs", "");
     $("tToast").textContent = "";
     renderT();
     $("tIn").focus();
@@ -731,7 +769,7 @@
     ["6–10: 2–3 места", "10"],
     ["11+: 1–3 места", "15"],
     ["11+: 4–5 места", "10"],
-    ["Остальные, от 5 дичи", "5"],
+    ["Остальные", "5"],
   ]);
   listCard("h", "Командный турнир: обычные", [
     ["1–2 команды", "вечерняя охота"],
@@ -740,7 +778,7 @@
     ["5–7: 2–3 места", "10"],
     ["8+: 1–3 места", "15"],
     ["8+: 4–5 места", "10"],
-    ["Остальные, от 5 дичи", "5"],
+    ["Остальные", "5"],
   ]);
   var OZ_LS = { go: "reka-oz-go", ga: "reka-oz-ga" };
   function lsGet(k) {
@@ -968,6 +1006,9 @@
   }
   listCard("o", "Озорники: устные игры", ozRuleItems("o"));
   listCard("o", "Озорники: активные игры", ozRuleItems("a"));
+  listCard("o", "Озорники: время", [
+    ["За " + OZ_TIME.per + " минут", ozFmt(OZ_TIME.pts)],
+  ]);
   listCard("o", "Озорники: жемчужная лавка", [
     ["Активисты, 2 жемчужины", "от 35 · топ-3"],
     ["I уровень: 15–24 балла", "2 жемчужины"],

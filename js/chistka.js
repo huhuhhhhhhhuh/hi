@@ -1,95 +1,120 @@
-      var CL_NEW = { 1: 1, 2: 2 };
-      var CL_OLD = {
-        camp: ["Лагерь", 2],
-        sub: ["Подлагерь", 1],
-        forest: ["Лес", 1],
-        kz: ["КЗ", 3],
-        pdt: ["ПДТ", 0.5],
-        obhod: ["Обход", 2.5],
-        ivy: ["Пополнение ПИ", 2],
-      };
+var CL_NEW = { 1: 1, 2: 2 };
+var CL_OLD = {
+  camp: ["Лагерь", 2],
+  sub: ["Подлагерь", 1],
+  forest: ["Лес", 1],
+  kz: ["КЗ", 3],
+  pdt: ["ПДТ", 0.5],
+  obhod: ["Обход", 2.5],
+  ivy: ["Пополнение ПИ", 2],
+};
 var CL_PEARLS = { min: 250, l1: 120, l2: 170, act: 2, p1: 2, p2: 4 };
 
-      function clStrip(s) {
-        return String(s)
-          .replace(/\u00a0/g, " ")
-          .replace(/[\u200b-\u200d\ufeff]/g, "")
-          .replace(
-            /\[\/?(?:b|i|u|s|code|color|size|url|center|justify|header|block|p|pad|font|hr|br)(?:=[^\]]*)?\]/gi,
-            "",
-          )
-          .replace(/\*\*/g, "")
-          .trim();
-      }
-      function clSection(name) {
-        var n = name.toLowerCase().replace(/ё/g, "е").trim();
-        if (/^подлагер/.test(n)) return "sub";
-        if (/^лагер/.test(n)) return "camp";
-        if (/^(пдто|обход)/.test(n)) return "obhod";
-        if (/^(поляна для тренировок|пдт)/.test(n)) return "pdt";
-        if (/^(кз|камышовые заросли)/.test(n)) return "kz";
-        if (/^лес/.test(n)) return "forest";
-        if (/^пополнение/.test(n)) return "ivy";
-        return null;
-      }
-      function clHeader(line) {
-        var s = clStrip(line)
-          .replace(/^[•·\-–—*]\s*/, "")
-          .replace(/^\d+\s*[.)]\s*/, "");
-        var m = s.match(/^([^:：]{2,60}?)\s*[:：]\s*(.*)$/);
-        if (!m) return null;
-        var sec = clSection(m[1]);
-        return sec ? { sec: sec, rest: m[2] } : null;
-      }
-      function clCount(text, sec) {
-        var t = clStrip(text);
-        if (!t) return 0;
-        var toks = t.match(/\d+/g) || [];
-        if (sec === "ivy" && toks.length === 1) {
-          var v = Number(toks[0]);
-          return v > 50 ? 1 : v;
-        }
-        if (/^[\d\s,;.]+$/.test(t)) return toks.length;
-        return t.split(/[,;]/).filter(function (x) {
-          return x.trim();
-        }).length;
-      }
+function clStrip(s) {
+  return String(s)
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
+    .replace(
+      /\[\/?(?:b|i|u|s|code|color|size|url|center|justify|header|block|p|pad|font|hr|br)(?:=[^\]]*)?\]/gi,
+      "",
+    )
+    .replace(/\*\*/g, "")
+    .trim();
+}
+function clSection(name) {
+  var n = name.toLowerCase().replace(/ё/g, "е").trim();
+  if (/^подлагер/.test(n)) return "sub";
+  if (/^лагер/.test(n)) return "camp";
+  if (/^(пдто|обход)/.test(n)) return "obhod";
+  if (/^(поляна для тренировок|пдт)/.test(n)) return "pdt";
+  if (/^(кз|камышовые заросли)/.test(n)) return "kz";
+  if (/^лес/.test(n)) return "forest";
+  if (/^пополнение/.test(n)) return "ivy";
+  return null;
+}
+function clHeader(line) {
+  var s = clStrip(line)
+    .replace(/^[•·\-–—*]\s*/, "")
+    .replace(/^\d+\s*[.)]\s*/, "");
+  var m = s.match(/^([^:：]{2,60}?)\s*[:：]\s*(.*)$/);
+  if (!m) return null;
+  var sec = clSection(m[1]);
+  return sec ? { sec: sec, rest: m[2] } : null;
+}
+function clCount(text, sec) {
+  var t = clStrip(text);
+  if (!t) return 0;
+  var toks = t.match(/\d+/g) || [];
+  if (sec === "ivy" && toks.length === 1) {
+    var v = Number(toks[0]);
+    return v > 50 ? 1 : v;
+  }
+  if (/^[\d\s,;.]+$/.test(t)) return toks.length;
+  return t.split(/[,;]/).filter(function (x) {
+    return x.trim();
+  }).length;
+}
 
-      var CL_MON = {
-        янв: 0, фев: 1, мар: 2, апр: 3, мая: 4, июн: 5,
-        июл: 6, авг: 7, сен: 8, окт: 9, ноя: 10, дек: 11,
-      };
-      function clDate(s, year) {
-        var t = String(s).replace(/ё/g, "е");
-        if (/бал/i.test(t) || /\[\s*\d{3,8}\s*\]/.test(t) || t.length > 90) return null;
-        var hasTime = /\d{1,2}:\d{2}/.test(t),
-          m = t.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})\s*(?:г\.?)?$/);
-        if (m) {
-          var y0 = m[3].length === 2 ? "20" + m[3] : m[3];
-          return pad(Number(m[1])) + "." + pad(Number(m[2])) + "." + y0;
-        }
-        m = t.match(OZ_DATE_RE);
-        if (m)
-          return pad(Number(m[1])) + "." + pad(OZ_MONTHS[m[2].toLowerCase()] + 1) + "." + (m[3] || year);
-        if (!hasTime) return null;
-        m = t.match(/(?:^|[\s,])(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})(?=[\s,]|$)/);
-        if (m) {
-          var y1 = m[3].length === 2 ? "20" + m[3] : m[3];
-          return pad(Number(m[1])) + "." + pad(Number(m[2])) + "." + y1;
-        }
-        m = t.match(
-          /(?:^|[\s,])(\d{1,2})\s+(янв|фев|мар|апр|мая|июн|июл|авг|сен|окт|ноя|дек)[а-я]*\.?(?:\s+(\d{4}))?(?=[\s,]|$)/i,
-        );
-        if (m)
-          return pad(Number(m[1])) + "." + pad(CL_MON[m[2].toLowerCase()] + 1) + "." + (m[3] || year);
-        m = t.match(/(?:^|[\s,])(сегодня|вчера)(?=[\s,]|$)/i);
-        if (m) {
-          var d = new Date();
-          if (/вчера/i.test(m[1])) d.setDate(d.getDate() - 1);
-          return pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear();
-        }
-        return null;
-      }
+var CL_MON = {
+  янв: 0,
+  фев: 1,
+  мар: 2,
+  апр: 3,
+  мая: 4,
+  июн: 5,
+  июл: 6,
+  авг: 7,
+  сен: 8,
+  окт: 9,
+  ноя: 10,
+  дек: 11,
+};
+function clDate(s, year) {
+  var t = String(s).replace(/ё/g, "е");
+  if (/бал/i.test(t) || /\[\s*\d{3,8}\s*\]/.test(t) || t.length > 90)
+    return null;
+  var hasTime = /\d{1,2}:\d{2}/.test(t),
+    m = t.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})\s*(?:г\.?)?$/);
+  if (m) {
+    var y0 = m[3].length === 2 ? "20" + m[3] : m[3];
+    return pad(Number(m[1])) + "." + pad(Number(m[2])) + "." + y0;
+  }
+  m = t.match(OZ_DATE_RE);
+  if (m)
+    return (
+      pad(Number(m[1])) +
+      "." +
+      pad(OZ_MONTHS[m[2].toLowerCase()] + 1) +
+      "." +
+      (m[3] || year)
+    );
+  if (!hasTime) return null;
+  m = t.match(/(?:^|[\s,])(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})(?=[\s,]|$)/);
+  if (m) {
+    var y1 = m[3].length === 2 ? "20" + m[3] : m[3];
+    return pad(Number(m[1])) + "." + pad(Number(m[2])) + "." + y1;
+  }
+  m = t.match(
+    /(?:^|[\s,])(\d{1,2})\s+(янв|фев|мар|апр|мая|июн|июл|авг|сен|окт|ноя|дек)[а-я]*\.?(?:\s+(\d{4}))?(?=[\s,]|$)/i,
+  );
+  if (m)
+    return (
+      pad(Number(m[1])) +
+      "." +
+      pad(CL_MON[m[2].toLowerCase()] + 1) +
+      "." +
+      (m[3] || year)
+    );
+  m = t.match(/(?:^|[\s,])(сегодня|вчера)(?=[\s,]|$)/i);
+  if (m) {
+    var d = new Date();
+    if (/вчера/i.test(m[1])) d.setDate(d.getDate() - 1);
+    return (
+      pad(d.getDate()) + "." + pad(d.getMonth() + 1) + "." + d.getFullYear()
+    );
+  }
+  return null;
+}
 
 var CL_SUBLABEL = /^(?:ов|котята)$/;
 function clAdd(r, sec, text) {
@@ -132,7 +157,8 @@ function cleanCompute(text, defIso) {
     }),
     year = String(defIso || "").slice(0, 4) || String(new Date().getFullYear()),
     curDate = isoRu(defIso),
-    HDR = /^(?:#|(?=\d+\s+(?:\d{1,2}\s+[а-яё]+|вчера|сегодня)\s+в\s+\d{1,2}:\d{2}))(\d+)(?=\s|$)/i,
+    HDR =
+      /^(?:#|(?=\d+\s+(?:\d{1,2}\s+[а-яё]+|вчера|сегодня)\s+в\s+\d{1,2}:\d{2}))(\d+)(?=\s|$)/i,
     reports = [],
     cur = null,
     com = null,
@@ -257,20 +283,45 @@ function cleanCompute(text, defIso) {
     if (
       m &&
       (/^1\s*[.)]/.test(s) ||
-        ahead(i, function (t) { return /^2\s*[.)]/.test(t) || !!clHeader(t); }, 3))
+        ahead(
+          i,
+          function (t) {
+            return /^2\s*[.)]/.test(t) || !!clHeader(t);
+          },
+          3,
+        ))
     ) {
-      cur = newReport({ kind: "old", id: m[2], pos: L[i].pos, len: L[i].raw.length });
+      cur = newReport({
+        kind: "old",
+        id: m[2],
+        pos: L[i].pos,
+        len: L[i].raw.length,
+      });
       continue;
     }
     m = s.match(/^(?:(?:ваш\s+)?(?:id|айди|ид)\s*[:#№]?\s*)?\[?(\d{3,8})\]?$/i);
-    if (m && ahead(i, function (t) { return /^[•·\-–—*\s]*[12]\s*бал/i.test(t); }, 2)) {
-      cur = newReport({ kind: "new", id: m[1], pos: L[i].pos, len: L[i].raw.length, rawLine: L[i].raw });
+    if (
+      m &&
+      ahead(
+        i,
+        function (t) {
+          return /^[•·\-–—*\s]*[12]\s*бал/i.test(t);
+        },
+        2,
+      )
+    ) {
+      cur = newReport({
+        kind: "new",
+        id: m[1],
+        pos: L[i].pos,
+        len: L[i].raw.length,
+        rawLine: L[i].raw,
+      });
       continue;
     }
     if (!cur) continue;
 
     if (cur.kind === "new") {
-
       var s2 = s.replace(/^[•·\-–—*]\s*/, "");
       if (/^[•·\-–—*\s]*[12]\s*бал/i.test(s2)) {
         cur.rawLines.push(L[i].raw);
@@ -283,7 +334,11 @@ function cleanCompute(text, defIso) {
         }
         continue;
       }
-      if (/^[•·\-–—*\s]*скриншот(?:ы)?(?:\s+(?:истории|отч[её]та))?\s*[:：]?$/i.test(s)) {
+      if (
+        /^[•·\-–—*\s]*скриншот(?:ы)?(?:\s+(?:истории|отч[её]та))?\s*[:：]?$/i.test(
+          s,
+        )
+      ) {
         cur.rawLines.push(L[i].raw);
         cur.shot = true;
         cur.inScreenshot = true;
@@ -302,7 +357,12 @@ function cleanCompute(text, defIso) {
         continue;
       }
 
-      if (cur.inScreenshot && /(?:https?:\/\/|\[?photo[-_]|\b(?:attachment|image|img)[=:])/i.test(L[i].raw)) {
+      if (
+        cur.inScreenshot &&
+        /(?:https?:\/\/|\[?photo[-_]|\b(?:attachment|image|img)[=:])/i.test(
+          L[i].raw,
+        )
+      ) {
         cur.rawLines.push(L[i].raw);
         continue;
       }
@@ -324,18 +384,30 @@ function cleanCompute(text, defIso) {
       cur.sec = null;
       continue;
     }
-    var uh = s.match(/^[•·\-–—*\s]*(?:\d+\s*[.)]\s*)?([^\s:：\d\[\]][^:：\[\]]{0,28}?)\s*[:：]\s*(.*)$/);
+    var uh = s.match(
+      /^[•·\-–—*\s]*(?:\d+\s*[.)]\s*)?([^\s:：\d\[\]][^:：\[\]]{0,28}?)\s*[:：]\s*(.*)$/,
+    );
     if (uh && !/медал/i.test(uh[1]) && !CL_SUBLABEL.test(norm(uh[1]))) {
       var un = uh[1].trim();
       cur.sec = "?" + un;
       if (cur.unk.indexOf(un) < 0) cur.unk.push(un);
       continue;
     }
-    if (/^(отправлено|переслано|ответ на)/i.test(s) || /^\d{1,2}:\d{2}$/.test(s)) continue;
+    if (
+      /^(отправлено|переслано|ответ на)/i.test(s) ||
+      /^\d{1,2}:\d{2}$/.test(s)
+    )
+      continue;
     if (
       /[а-яёa-z]/i.test(s) &&
       !/[,;:]/.test(s) &&
-      ahead(i, function (t) { return !!clDate(t, year) || /^\d{1,2}:\d{2}/.test(t); }, 1)
+      ahead(
+        i,
+        function (t) {
+          return !!clDate(t, year) || /^\d{1,2}:\d{2}/.test(t);
+        },
+        1,
+      )
     )
       continue;
     if (cur.sec && cur.sec.charAt(0) !== "?") clAdd(cur, cur.sec, s);
@@ -357,7 +429,11 @@ function cleanCompute(text, defIso) {
     if (r.com && r.com.dup)
       soft.push("такой же комментарий уже был выше, баллы посчитаны повторно");
     if (r.com && r.com.n > 1)
-      soft.push("в комментарии найдено отчётов: " + r.com.n + ", проверь, что разбор не ошибся");
+      soft.push(
+        "в комментарии найдено отчётов: " +
+          r.com.n +
+          ", проверь, что разбор не ошибся",
+      );
 
     if (r.kind === "new") {
       nNew++;
@@ -380,7 +456,8 @@ function cleanCompute(text, defIso) {
       nOld++;
       if (!r.hist) bad.push("нет строки «История»");
       Object.keys(CL_OLD).forEach(function (key) {
-        var n = key === "ivy" ? r.ivyN : r.toks[key] ? r.toks[key].list.length : 0;
+        var n =
+          key === "ivy" ? r.ivyN : r.toks[key] ? r.toks[key].list.length : 0;
         if (!n) return;
         pts += n * CL_OLD[key][1];
         units.push([CL_OLD[key][0], n]);
@@ -401,11 +478,12 @@ function cleanCompute(text, defIso) {
       id: r.id,
       date: r.date,
       type: "Чистка локаций",
-      report: r.kind === "new"
-        ? r.rawLines.join("\n")
-        : r.com && r.com.rawLines
-          ? r.com.rawLines.join("\n")
-          : text.slice(r.pos, r.pos + r.len),
+      report:
+        r.kind === "new"
+          ? r.rawLines.join("\n")
+          : r.com && r.com.rawLines
+            ? r.com.rawLines.join("\n")
+            : text.slice(r.pos, r.pos + r.len),
       reportTitle: label,
       points: pts,
       units: units,
@@ -422,11 +500,14 @@ function cleanCompute(text, defIso) {
     var key = "#" + c.num;
     addPos(key, c.pos, c.pos + c.len);
     errors.push(
-      key + ": не распознан отчёт, проверь строку «1. Имя [ID]» и разделы — баллы не начислены",
+      key +
+        ": не распознан отчёт, проверь строку «1. Имя [ID]» и разделы — баллы не начислены",
     );
   });
   if (!reports.length && !comments.length && String(text || "").trim())
-    errors.push("Не найдено ни одного отчёта. Первая строка: «1. Имя [ID]» или ID с «1 балл / 2 балла».");
+    errors.push(
+      "Не найдено ни одного отчёта. Первая строка: «1. Имя [ID]» или ID с «1 балл / 2 балла».",
+    );
 
   return {
     rows: rows,
@@ -437,150 +518,181 @@ function cleanCompute(text, defIso) {
     pos: posMap,
   };
 }
-      function clNote(units, extras, reports) {
-        var p = [];
-        if (reports) p.push("отчётов: " + reports);
-        units.forEach(function (u) {
-          p.push(u[0] + ": " + ozFmt(u[1]));
-        });
-        if (extras.length) p.push("доп.: " + extras.join(", "));
-        return p.join("; ");
+function clNote(units, extras, reports) {
+  var p = [];
+  if (reports) p.push("отчётов: " + reports);
+  units.forEach(function (u) {
+    p.push(u[0] + ": " + ozFmt(u[1]));
+  });
+  if (extras.length) p.push("доп.: " + extras.join(", "));
+  return p.join("; ");
+}
+function clSumRows(rows) {
+  var map = {},
+    order = [];
+  function key(d) {
+    var p = String(d).slice(0, 10).split(".");
+    return p[2] + p[1] + p[0];
+  }
+  rows.forEach(function (r) {
+    var a = map[r.id];
+    if (!a) {
+      a = map[r.id] = {
+        date: r.date,
+        pts: 0,
+        n: 0,
+        units: {},
+        uorder: [],
+        extras: [],
+      };
+      order.push(r.id);
+    }
+    a.pts += Number(r.points) || 0;
+    a.n++;
+    if (key(r.date) >= key(a.date)) a.date = r.date;
+    (r.units || []).forEach(function (u) {
+      if (!(u[0] in a.units)) {
+        a.units[u[0]] = 0;
+        a.uorder.push(u[0]);
       }
-      function clSumRows(rows) {
-        var map = {},
-          order = [];
-        function key(d) {
-          var p = String(d).slice(0, 10).split(".");
-          return p[2] + p[1] + p[0];
-        }
-        rows.forEach(function (r) {
-          var a = map[r.id];
-          if (!a) {
-            a = map[r.id] = { date: r.date, pts: 0, n: 0, units: {}, uorder: [], extras: [] };
-            order.push(r.id);
+      a.units[u[0]] += u[1];
+    });
+    (r.extras || []).forEach(function (e) {
+      if (a.extras.indexOf(e) < 0) a.extras.push(e);
+    });
+  });
+  return order.map(function (id) {
+    var a = map[id];
+    return {
+      id: id,
+      date: a.date,
+      type: "Чистка локаций",
+      points: Math.round(a.pts * 100) / 100,
+      report: rows
+        .filter(function (r) {
+          return r.id === id && r.report;
+        })
+        .map(function (r) {
+          return r.report;
+        })
+        .filter(Boolean)
+        .join("\n\n----------------\n\n"),
+      reportTitle: "Отчёты чистки",
+      note: clNote(
+        a.uorder.map(function (n) {
+          return [n, a.units[n]];
+        }),
+        a.extras,
+        a.n,
+      ),
+      first: true,
+    };
+  });
+}
+function clPearlsCompute(rows, period) {
+  var tot = {},
+    order = [];
+  rows.forEach(function (r) {
+    if (!(r.id in tot)) {
+      tot[r.id] = 0;
+      order.push(r.id);
+    }
+    tot[r.id] += Number(r.points) || 0;
+  });
+  var people = order
+    .map(function (k) {
+      return { name: k, pts: Math.round(tot[k] * 100) / 100 };
+    })
+    .sort(function (a, b) {
+      return b.pts - a.pts;
+    });
+  if (!people.length) return { text: "", all: [], stats: [] };
+  var P = CL_PEARLS,
+    u = [];
+  people.forEach(function (p) {
+    if (p.pts >= P.min && u.indexOf(p.pts) < 0) u.push(p.pts);
+  });
+  u.sort(function (a, b) {
+    return b - a;
+  });
+  var thr = u.length ? Math.max(P.min, u[Math.min(3, u.length) - 1]) : P.min;
+  function isAct(p) {
+    return p.pts >= thr;
+  }
+  function w1(p) {
+    return !isAct(p) && p.pts >= P.l1 && p.pts < P.l2;
+  }
+  function w2(p) {
+    return !isAct(p) && p.pts >= P.l2;
+  }
+  function names(f) {
+    return people
+      .filter(f)
+      .map(function (p) {
+        return p.name;
+      })
+      .join("\n");
+  }
+  var text =
+    "[u]Внесение жемчужин: активисты недели[/u]\n" +
+    period +
+    "\n[b]Чистка локаций[/b]\n" +
+    P.act +
+    " жемчужины\n" +
+    names(isAct) +
+    "\n\n[u]Внесение жемчужин: еженедельные задания[/u]\n" +
+    period +
+    "\n[b]Чистка локаций[/b]\n" +
+    P.p1 +
+    " жемчужины\n" +
+    names(w1) +
+    "\n" +
+    P.p2 +
+    " жемчужины\n" +
+    names(w2);
+  var all = people.map(function (p) {
+    return isAct(p)
+      ? { name: p.name, pts: p.pts, tier: "a", label: P.act + " · активист" }
+      : w2(p)
+        ? {
+            name: p.name,
+            pts: p.pts,
+            tier: "w2",
+            label: P.p2 + " · II уровень",
           }
-          a.pts += Number(r.points) || 0;
-          a.n++;
-          if (key(r.date) >= key(a.date)) a.date = r.date;
-          (r.units || []).forEach(function (u) {
-            if (!(u[0] in a.units)) {
-              a.units[u[0]] = 0;
-              a.uorder.push(u[0]);
+        : w1(p)
+          ? {
+              name: p.name,
+              pts: p.pts,
+              tier: "w1",
+              label: P.p1 + " · I уровень",
             }
-            a.units[u[0]] += u[1];
-          });
-          (r.extras || []).forEach(function (e) {
-            if (a.extras.indexOf(e) < 0) a.extras.push(e);
-          });
-        });
-        return order.map(function (id) {
-          var a = map[id];
-          return {
-            id: id,
-            date: a.date,
-            type: "Чистка локаций",
-            points: Math.round(a.pts * 100) / 100,
-            report: rows
-              .filter(function (r) { return r.id === id && r.report; })
-              .map(function (r) { return r.report; })
-              .filter(Boolean)
-              .join("\n\n----------------\n\n"),
-            reportTitle: "Отчёты чистки",
-            note: clNote(
-              a.uorder.map(function (n) {
-                return [n, a.units[n]];
-              }),
-              a.extras,
-              a.n,
-            ),
-            first: true,
-          };
-        });
-      }
-      function clPearlsCompute(rows, period) {
-        var tot = {},
-          order = [];
-        rows.forEach(function (r) {
-          if (!(r.id in tot)) {
-            tot[r.id] = 0;
-            order.push(r.id);
-          }
-          tot[r.id] += Number(r.points) || 0;
-        });
-        var people = order
-          .map(function (k) {
-            return { name: k, pts: Math.round(tot[k] * 100) / 100 };
-          })
-          .sort(function (a, b) {
-            return b.pts - a.pts;
-          });
-        if (!people.length) return { text: "", all: [], stats: [] };
-        var P = CL_PEARLS,
-          u = [];
-        people.forEach(function (p) {
-          if (p.pts >= P.min && u.indexOf(p.pts) < 0) u.push(p.pts);
-        });
-        u.sort(function (a, b) {
-          return b - a;
-        });
-        var thr = u.length ? Math.max(P.min, u[Math.min(3, u.length) - 1]) : P.min;
-        function isAct(p) {
-          return p.pts >= thr;
-        }
-        function w1(p) {
-          return !isAct(p) && p.pts >= P.l1 && p.pts < P.l2;
-        }
-        function w2(p) {
-          return !isAct(p) && p.pts >= P.l2;
-        }
-        function names(f) {
-          return people
-            .filter(f)
-            .map(function (p) {
-              return p.name;
-            })
-            .join("\n");
-        }
-        var text =
-          "[u]Внесение жемчужин: активисты недели[/u]\n" + period +
-          "\n[b]Чистка локаций[/b]\n" + P.act + " жемчужины\n" + names(isAct) +
-          "\n\n[u]Внесение жемчужин: еженедельные задания[/u]\n" + period +
-          "\n[b]Чистка локаций[/b]\n" + P.p1 + " жемчужины\n" + names(w1) +
-          "\n" + P.p2 + " жемчужины\n" + names(w2);
-        var all = people.map(function (p) {
-          return isAct(p)
-            ? { name: p.name, pts: p.pts, tier: "a", label: P.act + " · активист" }
-            : w2(p)
-              ? { name: p.name, pts: p.pts, tier: "w2", label: P.p2 + " · II уровень" }
-              : w1(p)
-                ? { name: p.name, pts: p.pts, tier: "w1", label: P.p1 + " · I уровень" }
-                : { name: p.name, pts: p.pts, tier: "", label: "—" };
-        });
-        return {
-          text: text,
-          all: all,
-          stats: [
-            ["Активистов", people.filter(isAct).length],
-            ["Порог", ozFmt(thr)],
-            ["I уровень, " + P.p1 + " жемчужины", people.filter(w1).length],
-            ["II уровень, " + P.p2 + " жемчужины", people.filter(w2).length],
-          ],
-        };
-      }
-      function cleanPearlPanel() {
-        return (
-          '<section class="pane pearls"><div class="bar"><div class="label">Жемчужная лавка</div></div>' +
-          '<div class="row prow"><label class="label" for="kFrom">Период с</label><input class="field" id="kFrom" type="date">' +
-          '<label class="label" for="kTo">по</label><input class="field" id="kTo" type="date">' +
-          '<button class="btn quiet" id="kAuto" type="button">По отчётам</button></div><div class="stats" id="kSt"></div>' +
-          '<div class="pgrid"><div class="pane"><div class="label">Сверка</div>' +
-          '<div class="legend"><span class="lg a">Активист · 2 жемчужины</span><span class="lg w2">II уровень · 4</span><span class="lg w1">I уровень · 2</span></div>' +
-          '<div class="tw"><table><thead><tr><th>Место</th><th>ID</th><th class="p">Баллы</th><th>Жемчужины</th></tr></thead><tbody id="kAct"></tbody></table></div></div>' +
-          '<div class="pane"><div class="label">Отчёт</div><textarea id="kOut" readonly spellcheck="false" aria-label="Готовый отчёт"></textarea>' +
-          '<button class="btn main wide" id="kCopy" type="button">Скопировать отчёт</button><div class="toast" id="kToast" role="status" aria-live="polite"></div></div></div></section>'
-        );
-      }
+          : { name: p.name, pts: p.pts, tier: "", label: "—" };
+  });
+  return {
+    text: text,
+    all: all,
+    stats: [
+      ["Активистов", people.filter(isAct).length],
+      ["Порог", ozFmt(thr)],
+      ["I уровень, " + P.p1 + " жемчужины", people.filter(w1).length],
+      ["II уровень, " + P.p2 + " жемчужины", people.filter(w2).length],
+    ],
+  };
+}
+function cleanPearlPanel() {
+  return (
+    '<section class="pane pearls"><div class="bar"><div class="label">Жемчужная лавка</div></div>' +
+    '<div class="row prow"><label class="label" for="kFrom">Период с</label><input class="field" id="kFrom" type="date">' +
+    '<label class="label" for="kTo">по</label><input class="field" id="kTo" type="date">' +
+    '<button class="btn quiet" id="kAuto" type="button">По отчётам</button></div><div class="stats" id="kSt"></div>' +
+    '<div class="pgrid"><div class="pane"><div class="label">Сверка</div>' +
+    '<div class="legend"><span class="lg a">Активист · 2 жемчужины</span><span class="lg w2">II уровень · 4</span><span class="lg w1">I уровень · 2</span></div>' +
+    '<div class="tw"><table><thead><tr><th>Место</th><th>ID</th><th class="p">Баллы</th><th>Жемчужины</th></tr></thead><tbody id="kAct"></tbody></table></div></div>' +
+    '<div class="pane"><div class="label">Отчёт</div><textarea id="kOut" readonly spellcheck="false" aria-label="Готовый отчёт"></textarea>' +
+    '<button class="btn main wide" id="kCopy" type="button">Скопировать отчёт</button><div class="toast" id="kToast" role="status" aria-live="polite"></div></div></div></section>'
+  );
+}
 function cleanExtra() {
   return '<div class="opts"><div class="fld"><label class="label" for="cDate">Дата последнего обновлённого отчёта</label><input class="field" id="cDate" type="date"></div></div>';
 }
-
