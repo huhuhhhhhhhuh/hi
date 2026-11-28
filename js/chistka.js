@@ -8,7 +8,21 @@ var CL_OLD = {
   obhod: ["Обход", 2.5],
   ivy: ["Пополнение ПИ", 2],
 };
-var CL_PEARLS = { min: 250, l1: 120, l2: 170, act: 2, p1: 2, p2: 4 };
+var CL_PEARLS = { min: 200, l1: 120, l2: 170, act: 2, p1: 1, p2: 2 };
+
+function clPearl(n) {
+  var a = n % 10,
+    b = n % 100;
+  return (
+    n +
+    " " +
+    (a === 1 && b !== 11
+      ? "жемчужина"
+      : a >= 2 && a <= 4 && (b < 12 || b > 14)
+        ? "жемчужины"
+        : "жемчужин")
+  );
+}
 
 function clStrip(s) {
   return String(s)
@@ -439,7 +453,6 @@ function cleanCompute(text, defIso) {
       nNew++;
       if (r.p1 === undefined && r.p2 === undefined)
         bad.push("нет строк «1 балл» и «2 балла»");
-      if (!r.shot) bad.push("нет скриншота");
       if (bad.length) {
         errors.push(tag + ": " + bad.join("; ") + " — баллы не начислены");
         return;
@@ -477,7 +490,7 @@ function cleanCompute(text, defIso) {
     rows.push({
       id: r.id,
       date: r.date,
-      type: "Чистка локаций",
+      type: "Чистка",
       report:
         r.kind === "new"
           ? r.rawLines.join("\n")
@@ -566,7 +579,7 @@ function clSumRows(rows) {
     return {
       id: id,
       date: a.date,
-      type: "Чистка локаций",
+      type: "Чистка",
       points: Math.round(a.pts * 100) / 100,
       report: rows
         .filter(function (r) {
@@ -636,19 +649,19 @@ function clPearlsCompute(rows, period) {
   var text =
     "[u]Внесение жемчужин: активисты недели[/u]\n" +
     period +
-    "\n[b]Чистка локаций[/b]\n" +
-    P.act +
-    " жемчужины\n" +
+    "\n[b]Чистка[/b]\n" +
+    clPearl(P.act) +
+    "\n" +
     names(isAct) +
     "\n\n[u]Внесение жемчужин: еженедельные задания[/u]\n" +
     period +
-    "\n[b]Чистка локаций[/b]\n" +
-    P.p1 +
-    " жемчужины\n" +
+    "\n[b]Чистка[/b]\n" +
+    clPearl(P.p1) +
+    "\n" +
     names(w1) +
     "\n" +
-    P.p2 +
-    " жемчужины\n" +
+    clPearl(P.p2) +
+    "\n" +
     names(w2);
   var all = people.map(function (p) {
     return isAct(p)
@@ -672,12 +685,7 @@ function clPearlsCompute(rows, period) {
   return {
     text: text,
     all: all,
-    stats: [
-      ["Активистов", people.filter(isAct).length],
-      ["Порог", ozFmt(thr)],
-      ["I уровень, " + P.p1 + " жемчужины", people.filter(w1).length],
-      ["II уровень, " + P.p2 + " жемчужины", people.filter(w2).length],
-    ],
+    stats: [],
   };
 }
 function cleanPearlPanel() {
@@ -687,7 +695,7 @@ function cleanPearlPanel() {
     '<label class="label" for="kTo">по</label><input class="field" id="kTo" type="date">' +
     '<button class="btn quiet" id="kAuto" type="button">По отчётам</button></div><div class="stats" id="kSt"></div>' +
     '<div class="pgrid"><div class="pane"><div class="label">Сверка</div>' +
-    '<div class="legend"><span class="lg a">Активист · 2 жемчужины</span><span class="lg w2">II уровень · 4</span><span class="lg w1">I уровень · 2</span></div>' +
+    '<div class="legend"><span class="lg a">Активист · ' + clPearl(CL_PEARLS.act) + '</span><span class="lg w2">II уровень · ' + CL_PEARLS.p2 + '</span><span class="lg w1">I уровень · ' + CL_PEARLS.p1 + '</span></div>' +
     '<div class="tw"><table><thead><tr><th>Место</th><th>ID</th><th class="p">Баллы</th><th>Жемчужины</th></tr></thead><tbody id="kAct"></tbody></table></div></div>' +
     '<div class="pane"><div class="label">Отчёт</div><textarea id="kOut" readonly spellcheck="false" aria-label="Готовый отчёт"></textarea>' +
     '<button class="btn main wide" id="kCopy" type="button">Скопировать отчёт</button><div class="toast" id="kToast" role="status" aria-live="polite"></div></div></div></section>'
