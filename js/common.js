@@ -53,9 +53,11 @@
       p +
       'Er" hidden></div>' +
       '<div class="tw"><table><thead><tr><th>ID</th><th>Дата</th><th>Тип деятельности</th><th class="p">Баллы</th>' +
-      (p === "g" || p === "o"
+      (p === "o"
         ? "<th>Следил</th><th>Игр</th><th>Минут</th>"
-        : "") +
+        : p === "g"
+          ? "<th>Следил</th><th>Минут</th>"
+          : "") +
       '<th>Примечание</th></tr></thead><tbody id="' +
       p +
       'Body"></tbody></table></div>' +
@@ -286,7 +288,8 @@
       tr.appendChild(cell("td", "p", String(f(r.points))));
       if (p === "g" || p === "o") {
         tr.appendChild(cell("td", "m", r.watch || ""));
-        tr.appendChild(cell("td", "m", r.count ? String(r.count) : ""));
+        if (p === "o")
+          tr.appendChild(cell("td", "m", r.count ? String(r.count) : ""));
         tr.appendChild(cell("td", "m", r.mins || ""));
       }
       tr.appendChild(cell("td", "n", r.note));
@@ -403,7 +406,7 @@
     var text = l.rows
       .map(function (r) {
         return (
-          p === "g" || p === "o"
+          p === "o"
             ? [
                 r.id,
                 r.date,
@@ -414,7 +417,17 @@
                 r.mins || "",
                 r.note,
               ]
-            : [r.id, r.date, r.type, l.f(r.points), r.note]
+            : p === "g"
+              ? [
+                  r.id,
+                  r.date,
+                  r.type,
+                  l.f(r.points),
+                  r.watch || "",
+                  r.mins || "",
+                  r.note,
+                ]
+              : [r.id, r.date, r.type, l.f(r.points), r.note]
         ).join("\t");
       })
       .join("\n");

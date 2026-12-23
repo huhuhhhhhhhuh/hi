@@ -76,6 +76,32 @@ var RULES = [
   ["sled", "player", "all_guessed", null, null, 0.5],
 ];
 
+var ACH = {
+  maf: [
+    "Клан Сопрано",
+    "Доктор Хаус",
+    "Настоящий детектив",
+    "Декстер",
+    "Остаться в живых",
+    "Femme fatale",
+    "Слово пацана",
+  ],
+  bun: ["Везунчик", "Сюрприз"],
+  chr: [
+    "Главный следователь",
+    "Идеальное преступление",
+    "Каждому герою нужен помощник...",
+    "Меньше знаешь, крепче спишь",
+  ],
+  liga: ["Истинный следопыт"],
+  nahshpi: ["Первоклассный шпион", "Сыщик"],
+  pere: ["Memento vivere", "Memento mori", "Сам за себя"],
+  splu: ["Мастер дедукции", "Предатель среди нас", "Незаменимый помощник"],
+  sopr: ["Полный разгром", "Абсолютная победа"],
+  sled: ["Мастер скрытности", "Шерлок"],
+};
+var HARD_RE = /^Сложные\s+действия\s*:/i;
+
 function norm(v) {
   return String(v == null ? "" : v)
     .replace(/\u00a0/g, " ")
@@ -129,6 +155,7 @@ function isTitle(line) {
   return !!findGame(t);
 }
 function headerOf(line) {
+  if (HARD_RE.test(line)) return null;
   var m = line.match(/^(.*?)\s*,\s*([^,\[\]\d][^,\[\]]*)$/);
   if (!m) return null;
   var g = findGame(m[2]);
@@ -139,22 +166,56 @@ function headerOf(line) {
 }
 function splitReports(text) {
   var reps = [],
-    cur = null;
+    cur = null,
+    pendDate = "";
   text.split(/\r?\n/).forEach(function (raw) {
     var line = raw.replace(/\u00a0/g, " ").trim();
     if (!line || isTitle(line)) return;
+    var dm = line.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})$/);
+    if (dm) {
+      var yy = dm[3].length === 2 ? "20" + dm[3] : dm[3];
+      pendDate = pad(Number(dm[1])) + "." + pad(Number(dm[2])) + "." + yy;
+      return;
+    }
     var h = headerOf(line);
     if (h) {
       cur = {
         leaderPart: h.leader,
         gameName: h.gameName,
         game: h.game,
+        date: pendDate,
         lines: [line],
       };
+      pendDate = "";
       reps.push(cur);
     } else if (cur) cur.lines.push(line);
   });
   return reps;
+}
+
+function parseHard(lines) {
+  var body = [],
+    items = [],
+    bad = [];
+  lines.forEach(function (l) {
+    if (!HARD_RE.test(l)) {
+      body.push(l);
+      return;
+    }
+    var text = l.replace(HARD_RE, "").trim(),
+      re = /([^,\[\]()]*?)\s*\[(\d+)\]\s*\(([^)]*)\)/g,
+      m,
+      found = 0;
+    while ((m = re.exec(text)) !== null) {
+      found++;
+      items.push({ name: m[1].trim(), id: m[2], act: m[3].trim() });
+    }
+    if (text && !found) bad.push(text);
+  });
+  return { body: body, items: items, bad: bad };
+}
+function hardNote(list) {
+  return list.length ? "Сложные действия: " + list.join("; ") : "";
 }
 
 function leaderPointsFor(game, report, n) {
@@ -201,6 +262,8 @@ function leaderPointsFor(game, report, n) {
 function simplePlayerPoints(game, pl) {
   var r = norm(pl.result),
     c = game.code;
+  if (/^\d+(?:[.,]\d+)?$/.test(r) && game.pl !== "rounds" && game.pl !== "rank")
+    return Number(r.replace(",", "."));
   if (game.pl === "status") {
     if (r === "выжил" || r === "выживший")
       return getPoints(c, "player", "survival");
@@ -448,28 +511,15 @@ function collectParticipants(game, lines, report, rounds) {
 function pad(n) {
   return String(n).length < 2 ? "0" + n : String(n);
 }
+// Дата в формате дд.мм.гггг (без времени)
 function formatWhen(v) {
-  var m = String(v || "").match(
-    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/,
-  );
+  var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return "";
-  return (
-    m[3] +
-    "." +
-    m[2] +
-    "." +
-    m[1] +
-    " " +
-    m[4] +
-    ":" +
-    m[5] +
-    ":" +
-    (m[6] || "00")
-  );
+  return m[3] + "." + m[2] + "." + m[1];
 }
 
 function compute(text, whenValue) {
-  var when = formatWhen(whenValue),
+  var whenBase = formatWhen(whenValue),
     reports = splitReports(text),
     rows = [],
     errors = [];
@@ -479,6 +529,7 @@ function compute(text, whenValue) {
     players: 0,
     playerPts: 0,
     leaderPts: 0,
+    hard: 0,
   };
   reports.forEach(function (rep, idx) {
     var tag = "Отчёт №" + (idx + 1) + " (" + rep.gameName + ")",
@@ -487,7 +538,10 @@ function compute(text, whenValue) {
       errors.push(tag + ": такой игры нет в списке");
       return;
     }
-    var lines = rep.lines,
+    var when = whenBase || rep.date || "",
+      fullReport = rep.lines.join("\n"),
+      hp = parseHard(rep.lines),
+      lines = hp.body,
       report = lines.join("\n");
     try {
       var leader = parseLeader(rep.leaderPart);
@@ -538,12 +592,52 @@ function compute(text, whenValue) {
             );
           else pp[pl.id] = p;
         });
+
+      var hardBy = {},
+        known = (ACH[game.code] || []).map(norm);
+      hp.bad.forEach(function (t) {
+        errors.push(
+          tag +
+            ": не разобрал строку сложных действий («" +
+            t +
+            "»), нужен вид «Имя [ID] (Название)»",
+        );
+      });
+      hp.items.forEach(function (it) {
+        if (pp[it.id] === undefined) {
+          errors.push(
+            tag +
+              ": сложное действие «" +
+              it.act +
+              "» у [" +
+              it.id +
+              "] пропущено, такого игрока нет среди участников",
+          );
+          return;
+        }
+        if (known.length && known.indexOf(norm(it.act)) < 0)
+          errors.push(
+            tag +
+              ": у игрока [" +
+              it.id +
+              "] сложное действие «" +
+              it.act +
+              "» не из списка игры «" +
+              game.name +
+              "», проверь название (оно всё равно записано)",
+          );
+        var arr = (hardBy[it.id] = hardBy[it.id] || []);
+        if (arr.indexOf(it.act) < 0) arr.push(it.act);
+      });
+
       var block = [
         {
           id: leader.id,
+          name: leader.name,
           date: when,
+          game: game.name,
           type: "Ведение: " + game.name,
-          report: report,
+          report: fullReport,
           reportTitle: tag,
           points: lp,
           note: "Игроков: " + n,
@@ -555,21 +649,29 @@ function compute(text, whenValue) {
       ];
       participants.forEach(function (pl) {
         if (pp[pl.id] === undefined) return;
-        block.push({
-          id: pl.id,
-          date: when,
-          type: "Игра: " + game.name,
-          report: report,
-          reportTitle: tag,
-          points: pp[pl.id],
-          note:
+        var base =
             game.pl === "rounds" && rounds > 1
               ? "Раундов: " + rounds
               : pl.result,
+          hl = hardBy[pl.id] || [],
+          hn = hardNote(hl);
+        block.push({
+          id: pl.id,
+          name: pl.name,
+          date: when,
+          game: game.name,
+          type: "Игра: " + game.name,
+          report: fullReport,
+          reportTitle: tag,
+          points: pp[pl.id],
+          note: base && hn ? base + "; " + hn : base || hn,
+          hard: hl.length,
+          hardList: hl,
           lead: false,
           first: false,
         });
         stats.players++;
+        stats.hard += hl.length;
         stats.playerPts += Number(pp[pl.id]);
       });
       rows = rows.concat(block);

@@ -66,14 +66,13 @@ function tourRanks(items, score) {
   });
   var prev,
     rank = 0;
-  sorted.forEach(function (it, i) {
+  sorted.forEach(function (it) {
     var v = score(it);
-    if (i > 0 && v === prev) it.rank = rank;
-    else {
-      rank = i + 1;
-      it.rank = rank;
+    if (v !== prev) {
+      rank++;
       prev = v;
     }
+    it.rank = rank;
   });
   return sorted;
 }
