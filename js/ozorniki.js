@@ -650,7 +650,7 @@ function ozPearlsCompute(rows, period) {
   var text =
     "[u]Внесение жемчужин: активисты недели[/u]\n" +
     period +
-    "\n[b]Мастера игр[/b]\n2 жемчужины\n" +
+    "\n[b]Мастера игр[/b]\n6 жемчужин\n" +
     names(isAct) +
     "\n\n[u]Внесение жемчужин: еженедельные задания[/u]\n" +
     period +
@@ -660,7 +660,7 @@ function ozPearlsCompute(rows, period) {
     names(w2);
   var all = people.map(function (p) {
     return isAct(p)
-      ? { name: p.name, pts: p.pts, tier: "a", label: "2 · активист" }
+      ? { name: p.name, pts: p.pts, tier: "a", label: "6 · активист" }
       : w2(p)
         ? { name: p.name, pts: p.pts, tier: "w2", label: "4" }
         : w1(p)
@@ -680,7 +680,7 @@ function ozPearlPanel() {
     "</div>" +
     '<button class="btn fancy" id="zAuto" type="button">Извлечь даты из отчётов</button><div class="stats" id="zSt"></div>' +
     '<div class="pgrid"><div class="pane"><div class="label">Сверка</div>' +
-    '<div class="legend"><span class="lg a">Активист · 2 жемчужины</span><span class="lg w2">4 жемчужины</span><span class="lg w1">2 жемчужины</span></div>' +
+    '<div class="legend"><span class="lg a">Активист · 6 жемчужин</span><span class="lg w2">4 жемчужины</span><span class="lg w1">2 жемчужины</span></div>' +
     '<div class="tw"><table><thead><tr><th>Место</th><th>ID</th><th class="p">Баллы</th><th>Жемчужины</th></tr></thead><tbody id="zAct"></tbody></table></div></div>' +
     '<div class="pane"><div class="label">Отчёт</div><textarea id="zOut" readonly spellcheck="false" aria-label="Готовый отчёт"></textarea>' +
     '<button class="btn main wide" id="zCopy" type="button">Скопировать отчёт</button><div class="toast" id="zToast" role="status" aria-live="polite"></div></div></div></section>'
@@ -746,7 +746,11 @@ function tourPanel() {
 function pearlPanel() {
   return (
     '<section class="pane pearls"><div class="bar"><div class="label">Жемчужная лавка</div></div>' +
-    '<div class="row prow"><label class="label" for="pFrom">Период с</label><input class="field" id="pFrom" type="date"><label class="label" for="pTo">по</label><input class="field" id="pTo" type="date"><button class="btn quiet" id="pAuto" type="button">По отчётам</button></div><div class="stats" id="pSt"></div>' +
+    '<div class="opts">' +
+    '<div class="fld"><label class="label" for="pFrom">Период с</label><input class="field" id="pFrom" type="date"></div>' +
+    '<div class="fld"><label class="label" for="pTo">Период по</label><input class="field" id="pTo" type="date"></div>' +
+    '</div>' +
+    '<button class="btn fancy" id="pAuto" type="button">Извлечь даты из отчётов</button><div class="stats" id="pSt"></div>' +
     '<div class="pgrid"><div class="pane"><div class="label">Сверка</div><div class="legend"><span class="lg a">Активист · 2 жемчужины</span><span class="lg w2">Задание · 2</span><span class="lg w1">Задание · 1</span></div><div class="tw"><table><thead><tr><th>Место</th><th>ID</th><th class="p">Баллы</th><th>Жемчужины</th></tr></thead><tbody id="pAct"></tbody></table></div></div>' +
     '<div class="pane"><div class="label">Отчёт</div><textarea id="pOut" readonly spellcheck="false" aria-label="Готовый отчёт"></textarea><button class="btn main wide" id="pCopy" type="button">Скопировать отчёт</button><div class="toast" id="pToast" role="status" aria-live="polite"></div></div></div></section>'
   );

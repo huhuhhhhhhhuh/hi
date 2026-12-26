@@ -446,15 +446,15 @@ function huntCompute(text, now) {
 
 function pearlsCompute(people, week) {
   if (!people.length)
-    return { text: "", a: 0, w1: 0, w2: 0, thr: 45, act: [], all: [] };
+    return { text: "", a: 0, w1: 0, w2: 0, thr: 40, act: [], all: [] };
   var u = [];
   people.forEach(function (p) {
-    if (p.pts >= 45 && u.indexOf(p.pts) < 0) u.push(p.pts);
+    if (p.pts >= 40 && u.indexOf(p.pts) < 0) u.push(p.pts);
   });
   u.sort(function (a, b) {
     return b - a;
   });
-  var thr = u.length ? Math.max(45, u[Math.min(3, u.length) - 1]) : 45;
+  var thr = u.length ? Math.max(40, u[Math.min(3, u.length) - 1]) : 40;
   function names(f) {
     return people
       .filter(f)
@@ -467,10 +467,10 @@ function pearlsCompute(people, week) {
       return p.pts >= thr;
     }),
     w1 = people.filter(function (p) {
-      return p.pts >= 25 && p.pts < 35;
+      return p.pts >= 20 && p.pts < 30;
     }),
     w2 = people.filter(function (p) {
-      return p.pts >= 35 && p.pts < thr;
+      return p.pts >= 30 && p.pts < thr;
     });
   var wk = String(week || "").trim();
   var text =
@@ -484,11 +484,11 @@ function pearlsCompute(people, week) {
     wk +
     "\n[b]Охота[/b]\n1 жемчужина\n" +
     names(function (p) {
-      return p.pts >= 25 && p.pts < 35;
+      return p.pts >= 20 && p.pts < 30;
     }) +
     "\n2 жемчужины\n" +
     names(function (p) {
-      return p.pts >= 35 && p.pts < thr;
+      return p.pts >= 30 && p.pts < thr;
     });
   return {
     text: text,
@@ -509,7 +509,7 @@ function pearlsCompute(people, week) {
           name: p.name,
           pts: p.pts,
           tier:
-            p.pts >= thr ? "a" : p.pts >= 35 ? "w2" : p.pts >= 25 ? "w1" : "",
+            p.pts >= thr ? "a" : p.pts >= 30 ? "w2" : p.pts >= 20 ? "w1" : "",
         };
       }),
   };

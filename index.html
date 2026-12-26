@@ -14,12 +14,15 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <canvas id="snow" aria-hidden="true"></canvas>
+    <div id="garland" aria-hidden="true"></div>
+    <button type="button" id="cord" aria-label="Гирлянда" title="Включить или выключить гирлянду" aria-pressed="true"></button>
     <div class="wrap">
       <header>
         <h1>Подсчёт баллов Речного племени</h1>
       </header>
 <nav class="tabs">
-  <a class="tab" href="#mafia" data-tab="m">Мафия</a>
+  <a class="tab" href="#mafia" data-tab="g">Мафия</a>
   <a class="tab" href="#hunt" data-tab="h">Охота</a>
   <a class="tab" href="#ozorniki" data-tab="o">Озорники</a>
   <a class="tab" href="#clean" data-tab="c">Чистка</a>
@@ -36,5 +39,6 @@
     <script src="js/ozorniki.js"></script>
     <script src="js/chistka.js"></script>
     <script src="js/common.js"></script>
+    <script src="js/newyear.js"></script>
   </body>
 </html>

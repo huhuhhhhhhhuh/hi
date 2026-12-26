@@ -691,9 +691,11 @@ function clPearlsCompute(rows, period) {
 function cleanPearlPanel() {
   return (
     '<section class="pane pearls"><div class="bar"><div class="label">Жемчужная лавка</div></div>' +
-    '<div class="row prow"><label class="label" for="kFrom">Период с</label><input class="field" id="kFrom" type="date">' +
-    '<label class="label" for="kTo">по</label><input class="field" id="kTo" type="date">' +
-    '<button class="btn quiet" id="kAuto" type="button">По отчётам</button></div><div class="stats" id="kSt"></div>' +
+    '<div class="opts">' +
+    '<div class="fld"><label class="label" for="kFrom">Период с</label><input class="field" id="kFrom" type="date"></div>' +
+    '<div class="fld"><label class="label" for="kTo">Период по</label><input class="field" id="kTo" type="date"></div>' +
+    '</div>' +
+    '<button class="btn fancy" id="kAuto" type="button">Извлечь даты из отчётов</button><div class="stats" id="kSt"></div>' +
     '<div class="pgrid"><div class="pane"><div class="label">Сверка</div>' +
     '<div class="legend"><span class="lg a">Активист · ' + clPearl(CL_PEARLS.act) + '</span><span class="lg w2">II уровень · ' + CL_PEARLS.p2 + '</span><span class="lg w1">I уровень · ' + CL_PEARLS.p1 + '</span></div>' +
     '<div class="tw"><table><thead><tr><th>Место</th><th>ID</th><th class="p">Баллы</th><th>Жемчужины</th></tr></thead><tbody id="kAct"></tbody></table></div></div>' +
